@@ -52,6 +52,43 @@ func GetEnabledModels() []string {
 	return models
 }
 
+// AdminGroupName 是仅供管理员使用的内部渠道分组。
+const AdminGroupName = "admin"
+
+// GetAdminExclusiveModels 返回仅在 admin 分组下启用的模型。
+// 这类模型属于内部资源，不应出现在对外的模型健康/性能展示中。
+func GetAdminExclusiveModels() ([]string, error) {
+	var adminModels []string
+	if err := DB.Table("abilities").
+		Where(commonGroupCol+" = ? AND enabled = ?", AdminGroupName, true).
+		Distinct("model").Pluck("model", &adminModels).Error; err != nil {
+		return nil, err
+	}
+	if len(adminModels) == 0 {
+		return nil, nil
+	}
+
+	var sharedModels []string
+	if err := DB.Table("abilities").
+		Where(commonGroupCol+" <> ? AND enabled = ? AND model IN ?", AdminGroupName, true, adminModels).
+		Distinct("model").Pluck("model", &sharedModels).Error; err != nil {
+		return nil, err
+	}
+	shared := make(map[string]struct{}, len(sharedModels))
+	for _, name := range sharedModels {
+		shared[name] = struct{}{}
+	}
+
+	exclusive := make([]string, 0, len(adminModels))
+	for _, name := range adminModels {
+		if _, ok := shared[name]; ok {
+			continue
+		}
+		exclusive = append(exclusive, name)
+	}
+	return exclusive, nil
+}
+
 // ModelChannelInfo 按模型测试渠道时返回的渠道摘要信息（不含密钥）
 type ModelChannelInfo struct {
 	Id       int    `json:"id"`

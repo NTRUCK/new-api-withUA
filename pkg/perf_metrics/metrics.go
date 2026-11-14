@@ -149,6 +149,16 @@ func QuerySummaryAll(hours int, groups []string) (SummaryAllResult, error) {
 	recentStartTs, _ := queryWindow(now, recentSuccessHistoryHours)
 	allowedGroups := allowedGroupSet(groups)
 
+	// 仅存在于 admin 分组渠道的模型属于内部资源，不在对外健康展示中暴露。
+	adminExclusive, err := model.GetAdminExclusiveModels()
+	if err != nil {
+		return SummaryAllResult{}, err
+	}
+	hiddenModels := make(map[string]struct{}, len(adminExclusive))
+	for _, name := range adminExclusive {
+		hiddenModels[name] = struct{}{}
+	}
+
 	rows, err := model.GetPerfMetricsSummaryBucketsAll(startTs, endTs, groups)
 	if err != nil {
 		return SummaryAllResult{}, err
@@ -156,6 +166,9 @@ func QuerySummaryAll(hours int, groups []string) (SummaryAllResult, error) {
 
 	modelBuckets := map[string]map[int64]counters{}
 	for _, row := range rows {
+		if _, hidden := hiddenModels[row.ModelName]; hidden {
+			continue
+		}
 		mergeModelBucket(modelBuckets, row.ModelName, row.BucketTs, counters{
 			requestCount:   row.RequestCount,
 			successCount:   row.SuccessCount,
@@ -168,6 +181,9 @@ func QuerySummaryAll(hours int, groups []string) (SummaryAllResult, error) {
 	hotBuckets.Range(func(key, value any) bool {
 		k := key.(bucketKey)
 		if k.bucketTs > endTs {
+			return true
+		}
+		if _, hidden := hiddenModels[k.model]; hidden {
 			return true
 		}
 		if allowedGroups != nil {
