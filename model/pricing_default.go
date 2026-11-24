@@ -84,20 +84,31 @@ func initDefaultVendorMapping(metaMap map[string]*Model, vendorMap map[int]*Vend
 		// 匹配供应商
 		vendorID := 0
 		modelLower := strings.ToLower(modelName)
-		for pattern, vendorName := range defaultVendorRules {
-			if strings.Contains(modelLower, pattern) {
-				vendorID = getOrCreateVendor(vendorName, vendorMap)
-				break
+		isMuse := strings.Contains(modelLower, "muse")
+		if isMuse {
+			// Muse 是 Meta 的模型品牌，需优先于 "spark"（讯飞）等关键词匹配
+			vendorID = getOrCreateVendor("Meta", vendorMap)
+		} else {
+			for pattern, vendorName := range defaultVendorRules {
+				if strings.Contains(modelLower, pattern) {
+					vendorID = getOrCreateVendor(vendorName, vendorMap)
+					break
+				}
 			}
 		}
 
 		// 创建模型元数据
-		metaMap[modelName] = &Model{
+		meta := &Model{
 			ModelName: modelName,
 			VendorID:  vendorID,
 			Status:    1,
 			NameRule:  NameRuleExact,
 		}
+		// Muse 系列使用前端本地内置的 Muse 图标
+		if isMuse {
+			meta.Icon = "Muse"
+		}
+		metaMap[modelName] = meta
 	}
 }
 
