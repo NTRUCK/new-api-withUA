@@ -210,6 +210,27 @@ func HandleOAuth(c *gin.Context) {
 		return
 	}
 
+	// 8.5 登录时按身份组同步用户组（可选）：仅对已注册用户生效，
+	// 命中映射规则才更新，未命中保持原组；管理员账号不参与同步。
+	if provider.GetName() == "Discord" && !isNewDiscordUser && !isInviteRegister &&
+		system_setting.GetDiscordSettings().RoleGroupEnabled &&
+		system_setting.GetDiscordSettings().RoleGroupSyncOnLogin &&
+		user.Role < common.RoleAdminUser {
+		group, err := oauth.ResolveRegisterGroup(c, token)
+		if err != nil {
+			common.SysError("登录时同步 Discord 身份组失败: " + err.Error())
+		} else if group != "" && group != user.Group && ratio_setting.ContainsGroupRatio(group) {
+			prevGroup := user.Group
+			if err := model.DB.Model(&model.User{}).Where("id = ?", user.Id).Update("group", group).Error; err != nil {
+				common.SysError("登录时同步 Discord 用户组失败: " + err.Error())
+			} else {
+				user.Group = group
+				_ = model.UpdateUserGroupCache(user.Id, group)
+				common.SysLog(fmt.Sprintf("[OAuth-Discord] 用户 %d 登录同步用户组: %s -> %s", user.Id, prevGroup, group))
+			}
+		}
+	}
+
 	// 9. Setup login
 	setupLogin(user, c)
 }

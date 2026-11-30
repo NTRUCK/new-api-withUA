@@ -94,8 +94,9 @@ type DiscordSettings struct {
 	AffGuildRulesMatch string                 `json:"aff_guild_rules_match"` // any=满足任一组 / all=全部组均需满足
 	// 注册分组：仅在新用户注册时按 Discord 身份组分配用户组，
 	// 多条命中取 Priority 最大者；启用后未命中任何规则将拒绝注册。
-	RoleGroupEnabled bool                   `json:"role_group_enabled"` // 是否启用注册时按身份组分配用户组
-	RoleGroupRules   []DiscordRoleGroupRule `json:"role_group_rules"`   // 身份组 -> 用户组映射
+	RoleGroupEnabled     bool                   `json:"role_group_enabled"`       // 是否启用注册时按身份组分配用户组
+	RoleGroupSyncOnLogin bool                   `json:"role_group_sync_on_login"` // 是否在已注册用户登录时按其身份组重新同步用户组
+	RoleGroupRules       []DiscordRoleGroupRule `json:"role_group_rules"`         // 身份组 -> 用户组映射
 }
 
 // 默认配置

@@ -156,6 +156,7 @@ const SystemSetting = () => {
     'discord.aff_guild_rules_match': 'any',
     'discord.register_limit_whitelist': '',
     'discord.role_group_enabled': '',
+    'discord.role_group_sync_on_login': '',
     'discord.role_group_rules': '',
     'oidc.enabled': '',
     'oidc.client_id': '',
@@ -326,6 +327,7 @@ const SystemSetting = () => {
           case 'discord.guild_gating':
           case 'discord.require_role':
           case 'discord.role_group_enabled':
+          case 'discord.role_group_sync_on_login':
           case 'oidc.enabled':
           case 'passkey.enabled':
           case 'passkey.allow_insecure_origin':
@@ -882,6 +884,15 @@ const SystemSetting = () => {
       options.push({
         key: 'discord.role_group_enabled',
         value: String(inputs['discord.role_group_enabled']),
+      });
+    }
+    if (
+      originInputs['discord.role_group_sync_on_login'] !==
+      inputs['discord.role_group_sync_on_login']
+    ) {
+      options.push({
+        key: 'discord.role_group_sync_on_login',
+        value: String(inputs['discord.role_group_sync_on_login']),
       });
     }
     // 注册分组映射：结构化规则 → JSON，保存前校验每条规则完整
@@ -2137,6 +2148,28 @@ const SystemSetting = () => {
                           });
                         }}
                       />
+                    </Col>
+                    <Col xs={24} sm={24} md={12} lg={12} xl={12}>
+                      <Form.Switch
+                        field="['discord.role_group_sync_on_login']"
+                        label={t('登录时同步身份组对应的用户组')}
+                        disabled={!inputs['discord.role_group_enabled']}
+                        onChange={(value) => {
+                          setInputs({
+                            ...inputs,
+                            'discord.role_group_sync_on_login': value,
+                          });
+                        }}
+                      />
+                      <Text
+                        type='tertiary'
+                        size='small'
+                        style={{ display: 'block' }}
+                      >
+                        {t(
+                          '开启后，已注册用户每次登录都会按上方规则重新判定：命中则更新用户组，未命中保持原组，管理员账号不受影响。',
+                        )}
+                      </Text>
                     </Col>
                   </Row>
                   <Row
