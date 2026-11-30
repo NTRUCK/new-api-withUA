@@ -210,11 +210,13 @@ func HandleOAuth(c *gin.Context) {
 		return
 	}
 
-	// 8.5 登录时按身份组同步用户组（可选）：仅对已注册用户生效，
-	// 命中映射规则才更新，未命中保持原组；管理员账号不参与同步。
+	// 8.5 登录时按身份组同步用户组（可选）：仅对当前为默认分组的已注册用户生效，
+	// 命中映射规则才更新；已有自定义分组（如 vip/svip）的用户不受影响。
+	discordSettings := system_setting.GetDiscordSettings()
 	if provider.GetName() == "Discord" && !isNewDiscordUser && !isInviteRegister &&
-		system_setting.GetDiscordSettings().RoleGroupEnabled &&
-		system_setting.GetDiscordSettings().RoleGroupSyncOnLogin &&
+		discordSettings.RoleGroupEnabled &&
+		discordSettings.RoleGroupSyncOnLogin &&
+		strings.TrimSpace(user.Group) == "default" &&
 		user.Role < common.RoleAdminUser {
 		group, err := oauth.ResolveRegisterGroup(c, token)
 		if err != nil {
