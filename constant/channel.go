@@ -55,6 +55,9 @@ const (
 	ChannelTypeSora           = 55
 	ChannelTypeReplicate      = 56
 	ChannelTypeCodex          = 57
+	// ChannelTypeOpenAIResponses 上游仅提供 OpenAI Responses API（POST /v1/responses），
+	// 不支持 /v1/chat/completions；该类型渠道的对话请求会自动转换为 Responses 请求。
+	ChannelTypeOpenAIResponses = 58
 	ChannelTypeDummy          // this one is only for count, do not add any channel after this
 
 )
@@ -118,6 +121,7 @@ var ChannelBaseURLs = []string{
 	"https://api.openai.com",                    //55
 	"https://api.replicate.com",                 //56
 	"https://chatgpt.com",                       //57
+	"https://api.openai.com",                    //58
 }
 
 var ChannelTypeNames = map[int]string{
@@ -175,6 +179,7 @@ var ChannelTypeNames = map[int]string{
 	ChannelTypeSora:           "Sora",
 	ChannelTypeReplicate:      "Replicate",
 	ChannelTypeCodex:          "Codex",
+	ChannelTypeOpenAIResponses: "OpenAIResponses",
 }
 
 func GetChannelTypeName(channelType int) string {

@@ -134,6 +134,18 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
       baseUrl: 'Default: https://api.replicate.com',
     },
   },
+  58: {
+    id: 58,
+    name: CHANNEL_TYPES[58],
+    icon: 'openai',
+    hints: {
+      baseUrl: 'Upstream only serves POST /v1/responses',
+      key: 'Format: sk-...',
+      models: 'gpt-5,gpt-5-codex',
+      other:
+        'Chat Completions / Anthropic Messages requests are converted to Responses automatically',
+    },
+  },
 }
 
 /**

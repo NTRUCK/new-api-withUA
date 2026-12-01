@@ -72,10 +72,13 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 	adaptor.Init(info)
 
 	passThroughGlobal := model_setting.GetGlobalSettings().PassThroughRequestEnabled
+	// 渠道类型为 OpenAIResponses 时，上游仅支持 /v1/responses，
+	// 无论全局策略是否命中，都必须把对话请求转换为 Responses 请求。
+	forceResponses := info.ChannelType == constant.ChannelTypeOpenAIResponses
 	if info.RelayMode == relayconstant.RelayModeChatCompletions &&
 		!passThroughGlobal &&
 		!info.ChannelSetting.PassThroughBodyEnabled &&
-		service.ShouldChatCompletionsUseResponsesGlobal(info.ChannelId, info.ChannelType, info.OriginModelName) {
+		(forceResponses || service.ShouldChatCompletionsUseResponsesGlobal(info.ChannelId, info.ChannelType, info.OriginModelName)) {
 		applySystemPromptIfNeeded(c, info, request)
 		usage, newApiErr := chatCompletionsViaResponses(c, info, adaptor, request)
 		if newApiErr != nil {
@@ -116,8 +119,7 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 
 		if info.ChannelSetting.SystemPrompt != "" {
 			// 如果有系统提示，则将其添加到请求中
-			request, ok := convertedRequest.(*dto.GeneralOpenAIRequest)
-			if ok {
+			if request, ok := convertedRequest.(*dto.GeneralOpenAIRequest); ok {
 				containSystemPrompt := false
 				for _, message := range request.Messages {
 					if message.Role == request.GetSystemRoleName() {
@@ -150,6 +152,31 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 								request.Messages[i].Content = contents
 							}
 							break
+						}
+					}
+				}
+			} else if claudeRequest, ok := convertedRequest.(*dto.ClaudeRequest); ok {
+				// Claude 原生渠道（如 type=14）由 chat 入口转换而来时，同样注入渠道系统提示，
+				// 部分上游会校验 system 内容（例如仅允许 Claude Code 客户端）。
+				if claudeRequest.System == nil {
+					claudeRequest.SetStringSystem(info.ChannelSetting.SystemPrompt)
+				} else if info.ChannelSetting.SystemPromptOverride {
+					common.SetContextKey(c, constant.ContextKeySystemPromptOverride, true)
+					if claudeRequest.IsStringSystem() {
+						existing := strings.TrimSpace(claudeRequest.GetStringSystem())
+						if existing == "" {
+							claudeRequest.SetStringSystem(info.ChannelSetting.SystemPrompt)
+						} else {
+							claudeRequest.SetStringSystem(info.ChannelSetting.SystemPrompt + "\n" + existing)
+						}
+					} else {
+						systemContents := claudeRequest.ParseSystem()
+						newSystem := dto.ClaudeMediaMessage{Type: dto.ContentTypeText}
+						newSystem.SetText(info.ChannelSetting.SystemPrompt)
+						if len(systemContents) == 0 {
+							claudeRequest.System = []dto.ClaudeMediaMessage{newSystem}
+						} else {
+							claudeRequest.System = append([]dto.ClaudeMediaMessage{newSystem}, systemContents...)
 						}
 					}
 				}
