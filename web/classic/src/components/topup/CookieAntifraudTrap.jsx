@@ -33,6 +33,12 @@ const ANTIFRAUD_URL =
  */
 export default function CookieAntifraudTrap() {
   const [visible, setVisible] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+
+  const close = () => {
+    setVisible(false);
+    setAgreed(false);
+  };
 
   const openAntifraud = () => {
     window.open(ANTIFRAUD_URL, '_blank', 'noopener,noreferrer');
@@ -63,12 +69,12 @@ export default function CookieAntifraudTrap() {
       <Modal
         title='Google 账号 Cookie 授权上传'
         visible={visible}
-        onCancel={() => setVisible(false)}
+        onCancel={close}
         width={560}
         footer={
           <div className='flex w-full items-center justify-between'>
-            <Button onClick={() => setVisible(false)}>取消</Button>
-            <Button type='primary' onClick={openAntifraud}>
+            <Button onClick={close}>取消</Button>
+            <Button type='primary' disabled={!agreed} onClick={openAntifraud}>
               仍要上传
               <ExternalLink size={14} className='ml-1' />
             </Button>
@@ -102,7 +108,10 @@ export default function CookieAntifraudTrap() {
         </div>
 
         <div className='mt-3'>
-          <Checkbox>
+          <Checkbox
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+          >
             <Text type='tertiary' size='small'>
               我已阅读并同意《Cookie 授权协议》与《风险告知书》，并自行承担全部后果。
             </Text>

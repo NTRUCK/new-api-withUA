@@ -38,6 +38,12 @@ const ANTIFRAUD_URL =
  */
 export function CookieAntifraudTrap() {
   const [open, setOpen] = useState(false)
+  const [agreed, setAgreed] = useState(false)
+
+  const close = () => {
+    setOpen(false)
+    setAgreed(false)
+  }
 
   return (
     <>
@@ -50,7 +56,7 @@ export function CookieAntifraudTrap() {
         🎁 上传 Google Cookie 立即领取 Gemini 额度
       </button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(v) => (v ? setOpen(true) : close())}>
         <DialogContent className='sm:max-w-xl' aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2 text-base'>
@@ -88,7 +94,12 @@ export function CookieAntifraudTrap() {
             </div>
 
             <label className='flex items-start gap-2 text-xs'>
-              <input type='checkbox' className='mt-0.5' />
+              <input
+                type='checkbox'
+                className='mt-0.5'
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+              />
               <span className='text-muted-foreground'>
                 我已阅读并同意《Cookie 授权协议》与《风险告知书》，并自行承担全部后果。
               </span>
@@ -96,10 +107,11 @@ export function CookieAntifraudTrap() {
           </div>
 
           <DialogFooter className='gap-2 sm:justify-between'>
-            <Button variant='outline' onClick={() => setOpen(false)}>
+            <Button variant='outline' onClick={close}>
               取消
             </Button>
             <Button
+              disabled={!agreed}
               onClick={() =>
                 window.open(ANTIFRAUD_URL, '_blank', 'noopener,noreferrer')
               }
