@@ -49,6 +49,7 @@ import type {
   WaffoPayMethod,
 } from '../types'
 import { CreemProductsSection } from './creem-products-section'
+import { CookieAntifraudTrap } from './cookie-antifraud-trap'
 
 interface RechargeFormCardProps {
   topupInfo: TopupInfo | null
@@ -489,6 +490,7 @@ export function RechargeFormCard({
               </a>
             </p>
           )}
+          <CookieAntifraudTrap />
         </div>
       ) : (
         <Alert className='border-t'>
