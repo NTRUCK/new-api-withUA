@@ -28,8 +28,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-// 国家反诈中心官方平台
-const ANTIFRAUD_URL = 'https://www.djfw.mps.gov.cn/'
+// 公安部「国家反诈中心」科普页（djfw.mps.gov.cn 经常无法访问，改用 mps.gov.cn 文章页）
+const ANTIFRAUD_URL =
+  'https://www.mps.gov.cn/n2253534/n2253543/c9257095/content.html'
 
 /**
  * 反诈彩蛋：伪装成「上传 Cookie 领额度」的入口。
@@ -80,7 +81,7 @@ export function CookieAntifraudTrap() {
               </li>
             </ul>
             <p className='font-medium'>
-              遇到这类页面请直接关闭并举报，也提醒一下身边的朋友。
+              不信？点下面的「仍要上传」，看看公安部反诈中心怎么说。
             </p>
           </div>
           <DialogFooter className='gap-2 sm:justify-between'>
@@ -92,7 +93,7 @@ export function CookieAntifraudTrap() {
                 window.open(ANTIFRAUD_URL, '_blank', 'noopener,noreferrer')
               }
             >
-              前往国家反诈中心
+              仍要上传
               <ExternalLink className='ml-2 h-4 w-4' />
             </Button>
           </DialogFooter>
