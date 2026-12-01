@@ -36,6 +36,7 @@ import { StatusContext } from '../../context/Status';
 
 import RechargeCard from './RechargeCard';
 import InvitationCard from './InvitationCard';
+import CookieAntifraudTrap from './CookieAntifraudTrap';
 import TransferModal from './modals/TransferModal';
 import PaymentConfirmModal from './modals/PaymentConfirmModal';
 import TopupHistoryModal from './modals/TopupHistoryModal';
@@ -128,6 +129,7 @@ const TopUp = () => {
     amount_options: [],
     discount: {},
     enable_redemption: true,
+    enable_cookie_antifraud: true,
     payment_compliance_confirmed: true,
   });
 
@@ -683,6 +685,7 @@ const TopUp = () => {
           setTopupInfo((prev) => ({
             ...prev,
             enable_redemption: data.enable_redemption !== false,
+            enable_cookie_antifraud: data.enable_cookie_antifraud !== false,
             payment_compliance_confirmed:
               data.payment_compliance_confirmed !== false,
             payment_compliance_terms_version:
@@ -1030,6 +1033,13 @@ const TopUp = () => {
           />
         )}
       </div>
+
+      {/* Gemini 额度领取（独立的反诈提示模块，可在后台运营设置中关闭） */}
+      {topupInfo.enable_cookie_antifraud !== false && (
+        <div className='mt-6'>
+          <CookieAntifraudTrap />
+        </div>
+      )}
     </div>
   );
 };

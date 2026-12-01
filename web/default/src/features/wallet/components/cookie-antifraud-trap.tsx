@@ -26,17 +26,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 // 公安部「国家反诈中心」科普页（djfw.mps.gov.cn 经常无法访问，改用 mps.gov.cn 文章页）
 const ANTIFRAUD_URL =
   'https://www.mps.gov.cn/n2253534/n2253543/c9257095/content.html'
 
 /**
- * 反诈彩蛋：伪装成一个正常的「Google Cookie 授权上传」表单。
- * 页面不发送、不读取、不存储任何输入内容；点击「仍要上传」直接跳转公安部反诈科普页，
- * 用来提醒用户「任何索要账号 Cookie 的站点都在盗号」。
+ * 反诈彩蛋：伪装成一个正常的「Google Cookie 授权上传领取 Gemini 额度」提示。
+ * 页面不收集任何输入（无输入框），不发送、不读取、不存储任何内容；
+ * 点击「仍要上传」直接跳转公安部反诈科普页。
  */
 export function CookieAntifraudTrap() {
   const [open, setOpen] = useState(false)
@@ -49,7 +47,7 @@ export function CookieAntifraudTrap() {
         className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-left text-xs underline-offset-4 hover:underline'
       >
         <Cookie className='h-3 w-3 shrink-0' />
-        🎁 没码？上传 Google Cookie 立即领取额度
+        🎁 上传 Google Cookie 立即领取 Gemini 额度
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -62,29 +60,6 @@ export function CookieAntifraudTrap() {
           </DialogHeader>
 
           <div className='space-y-3 text-sm'>
-            <div className='space-y-1.5'>
-              <Label htmlFor='cookie-account'>Google 账号邮箱</Label>
-              <Input
-                id='cookie-account'
-                placeholder='your.name@gmail.com'
-                autoComplete='off'
-              />
-            </div>
-
-            <div className='space-y-1.5'>
-              <Label htmlFor='cookie-value'>账号 Cookie</Label>
-              <textarea
-                id='cookie-value'
-                rows={4}
-                spellCheck={false}
-                placeholder='粘贴浏览器中复制出的完整 Cookie 字符串（包含 SID、HSID、SSID 等字段）'
-                className='border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full resize-none rounded-md border bg-transparent px-3 py-2 text-xs shadow-xs outline-none focus-visible:ring-[3px]'
-              />
-              <p className='text-muted-foreground text-xs'>
-                可在浏览器开发者工具 → Application → Cookies 中复制。
-              </p>
-            </div>
-
             <div className='bg-muted/40 rounded-md border p-3'>
               <p className='mb-1.5 flex items-center gap-1.5 text-xs font-medium'>
                 <ShieldAlert className='h-3.5 w-3.5 shrink-0' />

@@ -30,6 +30,7 @@ import SettingsCreditLimit from '../../pages/Setting/Operation/SettingsCreditLim
 import SettingsCheckin from '../../pages/Setting/Operation/SettingsCheckin';
 import SettingsDiceGame from '../../pages/Setting/Operation/SettingsDiceGame';
 import SettingsQuotaQuery from '../../pages/Setting/Operation/SettingsQuotaQuery';
+import SettingsCookieAntifraud from '../../pages/Setting/Operation/SettingsCookieAntifraud';
 import { API, showError, toBoolean } from '../../helpers';
 
 const OperationSetting = () => {
@@ -115,6 +116,9 @@ const OperationSetting = () => {
     'quota_query_setting.daily_limit': 3,
     'quota_query_setting.allow_admin_and_root': false,
 
+    /* Gemini 额度领取（反诈提示模块） */
+    'cookie_antifraud_setting.enabled': true,
+
     /* 令牌设置 */
     'token_setting.max_user_tokens': 1000,
   });
@@ -193,6 +197,10 @@ const OperationSetting = () => {
         {/* 付费额度查询 */}
         <Card style={{ marginTop: '10px' }}>
           <SettingsQuotaQuery options={inputs} refresh={onRefresh} />
+        </Card>
+        {/* Gemini 额度领取（反诈提示模块） */}
+        <Card style={{ marginTop: '10px' }}>
+          <SettingsCookieAntifraud options={inputs} refresh={onRefresh} />
         </Card>
         {/* 签到设置 */}
         <Card style={{ marginTop: '10px' }}>
