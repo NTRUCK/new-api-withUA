@@ -117,71 +117,8 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 		}
 		relaycommon.AppendRequestConversionFromRequest(info, convertedRequest)
 
-		if info.ChannelSetting.SystemPrompt != "" {
-			// 如果有系统提示，则将其添加到请求中
-			if request, ok := convertedRequest.(*dto.GeneralOpenAIRequest); ok {
-				containSystemPrompt := false
-				for _, message := range request.Messages {
-					if message.Role == request.GetSystemRoleName() {
-						containSystemPrompt = true
-						break
-					}
-				}
-				if !containSystemPrompt {
-					// 如果没有系统提示，则添加系统提示
-					systemMessage := dto.Message{
-						Role:    request.GetSystemRoleName(),
-						Content: info.ChannelSetting.SystemPrompt,
-					}
-					request.Messages = append([]dto.Message{systemMessage}, request.Messages...)
-				} else if info.ChannelSetting.SystemPromptOverride {
-					common.SetContextKey(c, constant.ContextKeySystemPromptOverride, true)
-					// 如果有系统提示，且允许覆盖，则拼接到前面
-					for i, message := range request.Messages {
-						if message.Role == request.GetSystemRoleName() {
-							if message.IsStringContent() {
-								request.Messages[i].SetStringContent(info.ChannelSetting.SystemPrompt + "\n" + message.StringContent())
-							} else {
-								contents := message.ParseContent()
-								contents = append([]dto.MediaContent{
-									{
-										Type: dto.ContentTypeText,
-										Text: info.ChannelSetting.SystemPrompt,
-									},
-								}, contents...)
-								request.Messages[i].Content = contents
-							}
-							break
-						}
-					}
-				}
-			} else if claudeRequest, ok := convertedRequest.(*dto.ClaudeRequest); ok {
-				// Claude 原生渠道（如 type=14）由 chat 入口转换而来时，同样注入渠道系统提示，
-				// 部分上游会校验 system 内容（例如仅允许 Claude Code 客户端）。
-				if claudeRequest.System == nil {
-					claudeRequest.SetStringSystem(info.ChannelSetting.SystemPrompt)
-				} else if info.ChannelSetting.SystemPromptOverride {
-					common.SetContextKey(c, constant.ContextKeySystemPromptOverride, true)
-					if claudeRequest.IsStringSystem() {
-						existing := strings.TrimSpace(claudeRequest.GetStringSystem())
-						if existing == "" {
-							claudeRequest.SetStringSystem(info.ChannelSetting.SystemPrompt)
-						} else {
-							claudeRequest.SetStringSystem(info.ChannelSetting.SystemPrompt + "\n" + existing)
-						}
-					} else {
-						systemContents := claudeRequest.ParseSystem()
-						newSystem := dto.ClaudeMediaMessage{Type: dto.ContentTypeText}
-						newSystem.SetText(info.ChannelSetting.SystemPrompt)
-						if len(systemContents) == 0 {
-							claudeRequest.System = []dto.ClaudeMediaMessage{newSystem}
-						} else {
-							claudeRequest.System = append([]dto.ClaudeMediaMessage{newSystem}, systemContents...)
-						}
-					}
-				}
-			}
-		}
+		// 渠道系统提示注入（chat 入口与渠道测试等链路共用）
+		ApplyChannelSystemPrompt(c, info, convertedRequest)
 
 		jsonData, err := common.Marshal(convertedRequest)
 		if err != nil {
@@ -250,4 +187,51 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 		service.PostTextConsumeQuota(c, info, usage.(*dto.Usage), nil)
 	}
 	return nil
+}
+
+// ApplyChannelSystemPrompt 将渠道配置的系统提示注入到转换后的请求体中。
+// chat 入口、渠道测试等链路都需要该行为：部分上游只校验请求体中的 system 内容
+// （例如仅允许 Claude Code 客户端），因此不能只依赖请求头。
+func ApplyChannelSystemPrompt(c *gin.Context, info *relaycommon.RelayInfo, convertedRequest any) {
+	if info == nil || convertedRequest == nil {
+		return
+	}
+	prompt := info.ChannelSetting.SystemPrompt
+	if prompt == "" {
+		return
+	}
+	switch request := convertedRequest.(type) {
+	case *dto.GeneralOpenAIRequest:
+		applySystemPromptIfNeeded(c, info, request)
+	case *dto.ClaudeRequest:
+		applyClaudeSystemPrompt(c, info, request, prompt)
+	}
+}
+
+func applyClaudeSystemPrompt(c *gin.Context, info *relaycommon.RelayInfo, request *dto.ClaudeRequest, prompt string) {
+	if request.System == nil {
+		request.SetStringSystem(prompt)
+		return
+	}
+	if !info.ChannelSetting.SystemPromptOverride {
+		return
+	}
+	common.SetContextKey(c, constant.ContextKeySystemPromptOverride, true)
+	if request.IsStringSystem() {
+		existing := strings.TrimSpace(request.GetStringSystem())
+		if existing == "" {
+			request.SetStringSystem(prompt)
+			return
+		}
+		request.SetStringSystem(prompt + "\n" + existing)
+		return
+	}
+	systemContents := request.ParseSystem()
+	newSystem := dto.ClaudeMediaMessage{Type: dto.ContentTypeText}
+	newSystem.SetText(prompt)
+	if len(systemContents) == 0 {
+		request.System = []dto.ClaudeMediaMessage{newSystem}
+		return
+	}
+	request.System = append([]dto.ClaudeMediaMessage{newSystem}, systemContents...)
 }

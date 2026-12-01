@@ -394,6 +394,9 @@ func testChannel(channel *model.Channel, testUserID int, testModel string, endpo
 			newAPIError: types.NewError(err, types.ErrorCodeConvertRequestFailed),
 		}
 	}
+	// 渠道测试也需要注入渠道系统提示，否则会被只校验请求体 system 的上游拒绝
+	relay.ApplyChannelSystemPrompt(c, info, convertedRequest)
+
 	jsonData, err := common.Marshal(convertedRequest)
 	if err != nil {
 		return testResult{
