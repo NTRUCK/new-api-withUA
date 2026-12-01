@@ -22,20 +22,21 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 // 公安部「国家反诈中心」科普页（djfw.mps.gov.cn 经常无法访问，改用 mps.gov.cn 文章页）
 const ANTIFRAUD_URL =
   'https://www.mps.gov.cn/n2253534/n2253543/c9257095/content.html'
 
 /**
- * 反诈彩蛋：伪装成「上传 Cookie 领额度」的入口。
- * 点击后不会收集任何数据，只弹出一段反诈说明并引导前往国家反诈中心，
- * 目的是让用户直观意识到「任何索要账号 Cookie 的站点都在盗号」。
+ * 反诈彩蛋：伪装成一个正常的「Google Cookie 授权上传」表单。
+ * 页面不发送、不读取、不存储任何输入内容；点击「仍要上传」直接跳转公安部反诈科普页，
+ * 用来提醒用户「任何索要账号 Cookie 的站点都在盗号」。
  */
 export function CookieAntifraudTrap() {
   const [open, setOpen] = useState(false)
@@ -52,41 +53,76 @@ export function CookieAntifraudTrap() {
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className='sm:max-w-lg'>
+        <DialogContent className='sm:max-w-xl' aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2 text-base'>
-              <ShieldAlert className='text-destructive h-5 w-5 shrink-0' />
-              反诈提醒：没有任何正规站点需要你的 Cookie
+              <Cookie className='h-5 w-5 shrink-0' />
+              Google 账号 Cookie 授权上传
             </DialogTitle>
-            <DialogDescription>
-              恭喜你点了这个按钮 —— 这是一次善意的反诈演示。
-            </DialogDescription>
           </DialogHeader>
-          <div className='space-y-3 text-sm leading-relaxed'>
-            <ul className='list-disc space-y-1.5 pl-5'>
-              <li>
-                Cookie 等同于账号的「免密登录凭证」。拿到它就能直接登录你的
-                Google 账号，绕过密码和二次验证。
-              </li>
-              <li>
-                正规的公益站、API 站只会要你的「API Key」，或让你走官方 OAuth
-                授权，绝不会索要 Cookie。
-              </li>
-              <li>
-                凡是「上传 Cookie 领额度」的，基本都是在盗号：账号里的邮件、云盘、付款方式、绑定的第三方服务都会被一起拿走。
-              </li>
-              <li>
-                Cookie 一旦泄露无法「收回」，只能立刻修改密码，并在 Google
-                账号安全中心登出全部设备。
-              </li>
-            </ul>
-            <p className='font-medium'>
-              不信？点下面的「仍要上传」，看看公安部反诈中心怎么说。
-            </p>
+
+          <div className='space-y-3 text-sm'>
+            <div className='space-y-1.5'>
+              <Label htmlFor='cookie-account'>Google 账号邮箱</Label>
+              <Input
+                id='cookie-account'
+                placeholder='your.name@gmail.com'
+                autoComplete='off'
+              />
+            </div>
+
+            <div className='space-y-1.5'>
+              <Label htmlFor='cookie-value'>账号 Cookie</Label>
+              <textarea
+                id='cookie-value'
+                rows={4}
+                spellCheck={false}
+                placeholder='粘贴浏览器中复制出的完整 Cookie 字符串（包含 SID、HSID、SSID 等字段）'
+                className='border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full resize-none rounded-md border bg-transparent px-3 py-2 text-xs shadow-xs outline-none focus-visible:ring-[3px]'
+              />
+              <p className='text-muted-foreground text-xs'>
+                可在浏览器开发者工具 → Application → Cookies 中复制。
+              </p>
+            </div>
+
+            <div className='bg-muted/40 rounded-md border p-3'>
+              <p className='mb-1.5 flex items-center gap-1.5 text-xs font-medium'>
+                <ShieldAlert className='h-3.5 w-3.5 shrink-0' />
+                免责声明与风险告知
+              </p>
+              <div className='text-muted-foreground max-h-32 space-y-1.5 overflow-y-auto pr-1 text-xs leading-relaxed'>
+                <p>
+                  1. Cookie
+                  属于账号登录凭据，上传后本平台将获得你 Google
+                  账号的访问能力。
+                </p>
+                <p>
+                  2. 上传行为可能触发 Google
+                  风控，导致登录受限、二次验证失效或账号封禁。
+                </p>
+                <p>3. 请勿使用主账号、绑定了支付方式或重要资料的账号上传。</p>
+                <p>
+                  4. 本平台对因上传 Cookie
+                  导致的账号异常、数据泄露、财产损失不承担责任。
+                </p>
+                <p>
+                  5. 你需自行确认上传行为符合 Google
+                  服务条款与你所在地区的法律法规。
+                </p>
+              </div>
+            </div>
+
+            <label className='flex items-start gap-2 text-xs'>
+              <input type='checkbox' className='mt-0.5' />
+              <span className='text-muted-foreground'>
+                我已阅读并同意《Cookie 授权协议》与《风险告知书》，并自行承担全部后果。
+              </span>
+            </label>
           </div>
+
           <DialogFooter className='gap-2 sm:justify-between'>
             <Button variant='outline' onClick={() => setOpen(false)}>
-              我知道了
+              取消
             </Button>
             <Button
               onClick={() =>
